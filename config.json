@@ -1,0 +1,10 @@
+{
+  "keywords": [
+    { "code": "BIAB", "query": "bed in a bag" },
+    { "code": "CS", "query": "comforter sets" },
+    { "code": "SS", "query": "satin sheets" }
+  ],
+  "max_results": 50,
+  "output_dir": "output",
+  "delay_seconds": [1.5, 3.5]
+}

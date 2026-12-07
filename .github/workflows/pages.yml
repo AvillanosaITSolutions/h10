@@ -1,0 +1,46 @@
+name: Publish download page
+
+on:
+  # After every daily export (success or partial failure: publish whatever was committed).
+  workflow_run:
+    workflows: ["Walmart Xray export"]
+    types: [completed]
+  # When the page, the site builder or the files change on main.
+  push:
+    branches: [main]
+    paths: ["web/**", "output/**", "xray/site.py", "config.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # pick up the CSVs the export run just committed
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build site
+        run: python -m xray.site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
