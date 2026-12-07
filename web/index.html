@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walmart Xray files</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1b1f24; --muted: #5f6b7a; --line: #e3e7ec;
+    --accent: #0b5cad; --accent-hover: #084a8c; --accent-soft: #e8f1fb; --on-accent: #fff;
+    --ok: #1d7a46; --warn: #8a5a00; --bad: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111418; --card: #1a1f25; --text: #e7eaee; --muted: #9aa5b1; --line: #2b323a;
+      --accent: #5aa2ec; --accent-hover: #7db6f0; --accent-soft: #1c2b3b; --on-accent: #0b1a2a;
+      --ok: #5cc48a; --warn: #e0b25a; --bad: #f0857a;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0; color: var(--muted); font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card + .card { margin-top: 20px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .date { font-size: 20px; font-weight: 650; }
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; margin-left: 8px; vertical-align: 3px; }
+  .tag.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+  .tag.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+  .note { color: var(--muted); font-size: 13px; margin: -6px 0 14px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .row .name { flex: 1; min-width: 0; }
+  .row .name b { display: block; text-transform: capitalize; }
+  .row .name span { color: var(--muted); font-size: 13px; }
+  .row .actions { display: flex; gap: 6px; }
+  .code { font: 600 12px ui-monospace, Consolas, monospace; color: var(--accent); background: var(--accent-soft);
+          border-radius: 6px; padding: 3px 7px; min-width: 46px; text-align: center; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font: inherit; font-weight: 600;
+         font-size: 14px; border-radius: 8px; padding: 8px 14px; white-space: nowrap; cursor: pointer; border: 1px solid transparent; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.ghost { color: var(--accent); border-color: var(--line); background: transparent; }
+  .btn.ghost:hover { background: var(--accent-soft); }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .btn.danger { color: var(--bad); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn:focus-visible, input:focus-visible, button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.link { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+  input[type=date], input[type=text], input[type=password] {
+    font: inherit; font-size: 14px; color: var(--text); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0;
+  }
+  .filter { display: flex; gap: 8px; align-items: center; }
+  .filter label, .muted { color: var(--muted); font-size: 13px; }
+  .form { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; padding-top: 14px; border-top: 1px solid var(--line); }
+  .form .field { display: flex; flex-direction: column; gap: 4px; }
+  .form .field label { font-size: 13px; color: var(--muted); }
+  .form .grow { flex: 1 1 220px; }
+  .form .grow input { width: 100%; }
+  .form .code-in input { width: 110px; text-transform: uppercase; }
+  .msg { font-size: 13px; margin: 10px 0 0; }
+  .msg.bad { color: var(--bad); } .msg.ok { color: var(--ok); }
+  .status { font-size: 13px; display: block; }
+  .status.run { color: var(--warn); } .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+  .status a { color: inherit; }
+  .connect p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  .day { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); }
+  .day:first-of-type { border-top: 0; }
+  .day .d { flex: 1 1 160px; font-weight: 600; }
+  .day .links { display: flex; gap: 6px; flex-wrap: wrap; }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0 8px; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 28px; text-align: center; }
+  @media (max-width: 520px) {
+    .row { flex-wrap: wrap; }
+    .row .name { flex-basis: calc(100% - 60px); }
+    .row .actions, .row > a.btn { margin-left: 58px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Walmart Xray files</h1>
+  <p class="sub">Top 50 Walmart search results per keyword, in the Helium 10 Xray layout. Every keyword is run daily around 8 PM Manila time.</p>
+
+  <div id="latest" class="card"><p class="empty">Loading…</p></div>
+
+  <section class="card" id="keywords-card">
+    <div class="head">
+      <h2>Keywords</h2>
+      <span id="auth"></span>
+    </div>
+    <div id="connect" class="connect" hidden>
+      <p>Paste the GitHub access token you were given. It's saved only in this browser.</p>
+      <form id="connect-form" class="filter">
+        <input type="password" id="token" placeholder="github_pat_…" autocomplete="off" style="flex:1">
+        <button class="btn primary small" type="submit">Connect</button>
+        <button class="link" type="button" id="connect-cancel">Cancel</button>
+      </form>
+      <p class="msg" id="connect-msg"></p>
+    </div>
+    <div id="kw-list"></div>
+    <form id="add-form" class="form" hidden>
+      <div class="field grow">
+        <label for="add-query">New search term</label>
+        <input type="text" id="add-query" placeholder="e.g. weighted blanket" maxlength="80" required>
+      </div>
+      <div class="field code-in">
+        <label for="add-code">File code</label>
+        <input type="text" id="add-code" placeholder="WB" maxlength="20" required>
+      </div>
+      <button class="btn primary" type="submit" id="add-btn">Add &amp; run</button>
+    </form>
+    <p class="msg" id="kw-msg"></p>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <h2>Previous days</h2>
+      <div class="filter">
+        <label for="pick">Go to date</label>
+        <input type="date" id="pick">
+        <button class="link" id="clear" hidden>Show all</button>
+      </div>
+    </div>
+    <div id="history"></div>
+  </section>
+
+  <footer id="updated"></footer>
+</main>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids) if (k !== null && k !== undefined) n.append(k);
+  return n;
+}
+
+// ------------------------------------------------------------------ formatting
+
+// "2026-12-07" -> "Monday, December 7, 2026" without timezone shifting.
+function longDate(iso, opts = { weekday: "long", month: "long", day: "numeric", year: "numeric" }) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", opts);
+}
+const shortDate = (iso) => longDate(iso, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const manilaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+const kb = (b) => b < 1024 * 1024 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`;
+const href = (u) => u.split("/").map(encodeURIComponent).join("/");
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : `${m} min ago`; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function download(file, label, cls) {
+  return el("a", { class: `btn ${cls}`, href: href(file.url), download: file.name }, label);
+}
+
+// ------------------------------------------------------------------ state
+
+const state = {
+  manifest: { days: [], keywords: [] },
+  keywords: [],                // from GitHub when connected, else from the manifest
+  configSha: null,
+  repo: "",
+  token: localStorage.getItem("xray.token") || "",
+  jobs: JSON.parse(localStorage.getItem("xray.jobs") || "{}"), // code -> {rid, runId, started, state, url, date}
+};
+const saveJobs = () => localStorage.setItem("xray.jobs", JSON.stringify(state.jobs));
+
+async function loadManifest() {
+  const res = await fetch("manifest.json", { cache: "no-store" });
+  if (!res.ok) throw new Error(res.status);
+  state.manifest = await res.json();
+  if (!state.repo) state.repo = state.manifest.repo || repoFromUrl();
+}
+
+// owner.github.io/repo/ -> owner/repo
+function repoFromUrl() {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  const name = location.pathname.split("/").filter(Boolean)[0];
+  return m && name ? `${m[1]}/${name}` : "";
+}
+
+// ------------------------------------------------------------------ GitHub API
+
+async function gh(path, opts = {}) {
+  const res = await fetch(`https://api.github.com/repos/${state.repo}${path}`, {
+    ...opts,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${state.token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(opts.body ? { "Content-Type": "application/json" } : {}),
+    },
+  });
+  if (!res.ok) {
+    let detail = "";
+    try { detail = (await res.json()).message || ""; } catch {}
+    const err = new Error(`GitHub ${res.status}${detail ? `: ${detail}` : ""}`);
+    err.status = res.status;
+    throw err;
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+const b64decode = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+const b64encode = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+
+async function readConfig() {
+  const f = await gh("/contents/config.json?ref=main");
+  state.configSha = f.sha;
+  return JSON.parse(b64decode(f.content));
+}
+
+// Apply `change` to the latest config.json and commit it; retry once if someone else committed meanwhile.
+async function updateConfig(change, message) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const cfg = await readConfig();
+    change(cfg);
+    try {
+      await gh("/contents/config.json", {
+        method: "PUT",
+        body: JSON.stringify({ message, branch: "main", sha: state.configSha,
+                               content: b64encode(JSON.stringify(cfg, null, 2) + "\n") }),
+      });
+      state.keywords = cfg.keywords;
+      return;
+    } catch (e) {
+      if (e.status !== 409 || attempt) throw e;
+    }
+  }
+}
+
+async function startRun(code) {
+  const rid = Math.random().toString(36).slice(2, 10);
+  await gh("/actions/workflows/xray.yml/dispatches", {
+    method: "POST",
+    body: JSON.stringify({ ref: "main", inputs: { only: code, request_id: rid } }),
+  });
+  state.jobs[code] = { rid, runId: null, started: Date.now(), state: "queued", date: manilaToday() };
+  saveJobs();
+  renderKeywords();
+  watchJob(code);
+}
+
+const watching = new Set();
+async function watchJob(code) {
+  if (watching.has(code)) return;
+  watching.add(code);
+  try {
+    while (state.jobs[code] && ["queued", "running", "publishing"].includes(state.jobs[code].state)) {
+      const job = state.jobs[code];
+      if (Date.now() - job.started > 60 * 60 * 1000) { job.state = "failed"; break; }
+      try {
+        if (job.state !== "publishing") {
+          if (!job.runId) {
+            const runs = await gh("/actions/workflows/xray.yml/runs?event=workflow_dispatch&per_page=20");
+            const run = runs.workflow_runs.find((r) => (r.display_title || r.name || "").includes(job.rid));
+            if (run) { job.runId = run.id; job.url = run.html_url; }
+          }
+          if (job.runId) {
+            const run = await gh(`/actions/runs/${job.runId}`);
+            job.url = run.html_url;
+            if (run.status !== "completed") job.state = "running";
+            else if (run.conclusion === "success") { job.state = "publishing"; job.finished = Date.parse(run.updated_at) || Date.now(); }
+            else job.state = "failed";
+          }
+        } else {
+          // The run committed the file; wait for a page rebuild made after the run that lists it.
+          await loadManifest();
+          const fresh = Date.parse(state.manifest.generated) >= (job.finished || 0);
+          const has = state.manifest.days.some((d) => d.date === job.date && d.files.some((f) => f.code === code));
+          if (fresh && has) { job.state = "done"; renderFiles(); }
+          else if (Date.now() - (job.finished || job.started) > 15 * 60 * 1000) job.state = "failed";
+        }
+      } catch (e) {
+        console.warn("status check failed", e);
+      }
+      saveJobs();
+      renderKeywords();
+      if (["queued", "running", "publishing"].includes(job.state)) await sleep(job.state === "publishing" ? 20000 : 15000);
+    }
+  } finally {
+    watching.delete(code);
+    saveJobs();
+    renderKeywords();
+  }
+}
+
+// ------------------------------------------------------------------ rendering: files
+
+function renderLatest(day) {
+  const box = $("#latest");
+  box.replaceChildren();
+  if (!day) { box.append(el("p", { class: "empty" }, "No files yet. The first set appears after the first daily run.")); return; }
+
+  const isToday = day.date === manilaToday();
+  const title = el("div", { class: "date" }, longDate(day.date),
+    el("span", { class: `tag ${isToday ? "ok" : "warn"}` }, isToday ? "Today" : "Latest"));
+  box.append(el("div", { class: "head" }, title,
+    el("a", { class: "btn ghost", href: href(day.zip), download: "" }, "Download all (.zip)")));
+  if (!isToday) box.append(el("p", { class: "note" }, "Today's files aren't ready yet. These are the most recent."));
+
+  for (const f of day.files) {
+    box.append(el("div", { class: "row" },
+      el("span", { class: "code" }, f.code),
+      el("div", { class: "name" }, el("b", {}, f.label), el("span", {}, `${f.rows} products · ${kb(f.bytes)}`)),
+      download(f, "Download CSV", "primary")));
+  }
+}
+
+function renderHistory() {
+  const list = $("#history");
+  const days = state.manifest.days || [];
+  const only = $("#pick").value || null;
+  const shown = only ? days.filter((d) => d.date === only) : days.slice(1);
+  list.replaceChildren();
+  if (!shown.length) {
+    list.append(el("p", { class: "empty" }, only ? `No files for ${longDate(only)}.` : "No earlier days yet."));
+    return;
+  }
+  for (const d of shown) {
+    const links = el("div", { class: "links" });
+    for (const f of d.files) links.append(download(f, f.code, "ghost small"));
+    links.append(el("a", { class: "btn ghost small", href: href(d.zip), download: "" }, "All .zip"));
+    list.append(el("div", { class: "day" }, el("span", { class: "d" }, shortDate(d.date)), links));
+  }
+}
+
+function renderFiles() {
+  const days = state.manifest.days || [];
+  renderLatest(days[0]);
+  const pick = $("#pick");
+  if (days.length) { pick.min = days[days.length - 1].date; pick.max = days[0].date; }
+  renderHistory();
+  if (state.manifest.generated) $("#updated").textContent = `Page updated ${new Date(state.manifest.generated).toLocaleString()}`;
+}
+
+// ------------------------------------------------------------------ rendering: keywords
+
+function lastFileDate(code) {
+  const d = (state.manifest.days || []).find((d) => d.files.some((f) => f.code === code));
+  return d ? d.date : null;
+}
+
+function jobStatus(code) {
+  const job = state.jobs[code];
+  if (!job) return null;
+  const link = job.url ? el("a", { href: job.url, target: "_blank", rel: "noopener" }, "details") : null;
+  switch (job.state) {
+    case "queued": return el("span", { class: "status run" }, `Starting… (${ago(job.started)})`);
+    case "running": return el("span", { class: "status run" }, `Collecting from Walmart, usually 3–5 min (started ${ago(job.started)}) · `, link);
+    case "publishing": return el("span", { class: "status run" }, "Done, adding the file to this page…");
+    case "done": return el("span", { class: "status ok" }, "Ready. The file is in the list above.");
+    case "failed": return el("span", { class: "status bad" }, "Run failed (Walmart may have blocked it). Try again later",
+                                    link ? " · " : "", link);
+  }
+  return null;
+}
+
+function renderKeywords() {
+  const connected = !!state.token && !!state.configSha;
+  const list = $("#kw-list");
+  list.replaceChildren();
+  const kws = state.keywords.length ? state.keywords : (state.manifest.keywords || []);
+  if (!kws.length) list.append(el("p", { class: "empty" }, "No keywords yet."));
+
+  for (const k of kws) {
+    const last = lastFileDate(k.code);
+    const job = state.jobs[k.code];
+    const busy = job && ["queued", "running", "publishing"].includes(job.state);
+    const actions = connected ? el("div", { class: "actions" },
+      el("button", { class: "btn ghost small", type: "button", disabled: busy, onclick: () => runNow(k.code) }, busy ? "Running…" : "Run now"),
+      el("button", { class: "btn ghost small danger", type: "button", disabled: busy, onclick: () => removeKeyword(k) }, "Remove")) : null;
+    list.append(el("div", { class: "row" },
+      el("span", { class: "code" }, k.code),
+      el("div", { class: "name" },
+        el("b", {}, k.query),
+        el("span", {}, last ? `Latest file: ${shortDate(last)}` : "No file yet"),
+        jobStatus(k.code)),
+      actions));
+  }
+
+  $("#add-form").hidden = !connected;
+  const auth = $("#auth");
+  auth.replaceChildren(connected
+    ? el("span", { class: "muted" }, "Editing on · ", el("button", { class: "link", type: "button", onclick: disconnect }, "Sign out"))
+    : el("button", { class: "link", type: "button", onclick: () => { $("#connect").hidden = false; $("#token").focus(); } }, "Edit keywords"));
+}
+
+function setMsg(id, text, kind = "") {
+  const m = $(id);
+  m.textContent = text;
+  m.className = `msg ${kind}`;
+}
+
+// ------------------------------------------------------------------ actions
+
+async function connect(token) {
+  state.token = token.trim();
+  if (!state.repo) throw new Error("This page doesn't know which GitHub repo it belongs to.");
+  const repo = await gh("");
+  if (!repo.permissions || !repo.permissions.push) throw new Error("This token can't make changes to the repo.");
+  const cfg = await readConfig();
+  state.keywords = cfg.keywords || [];
+  localStorage.setItem("xray.token", state.token);
+}
+
+function disconnect() {
+  state.token = ""; state.configSha = null; state.keywords = [];
+  localStorage.removeItem("xray.token");
+  setMsg("#kw-msg", "");
+  renderKeywords();
+}
+
+async function runNow(code) {
+  setMsg("#kw-msg", "");
+  try { await startRun(code); }
+  catch (e) { setMsg("#kw-msg", `Couldn't start the run: ${e.message}`, "bad"); }
+}
+
+async function removeKeyword(k) {
+  if (!confirm(`Stop collecting "${k.query}" (${k.code}) every day?\n\nFiles already made stay on this page.`)) return;
+  setMsg("#kw-msg", "Saving…");
+  try {
+    await updateConfig((cfg) => { cfg.keywords = cfg.keywords.filter((x) => x.code !== k.code); },
+                       `Remove keyword ${k.code} (${k.query})`);
+    delete state.jobs[k.code]; saveJobs();
+    setMsg("#kw-msg", `Removed "${k.query}".`, "ok");
+  } catch (e) {
+    setMsg("#kw-msg", `Couldn't remove it: ${e.message}`, "bad");
+  }
+  renderKeywords();
+}
+
+function suggestCode(query) {
+  const taken = new Set(state.keywords.map((k) => k.code.toUpperCase()));
+  const words = query.toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  let base = words.map((w) => w[0]).join("").slice(0, 6);
+  if (base.length < 2 && words[0]) base = words[0].slice(0, 4);
+  if (!base) return "";
+  let code = base, n = 2;
+  while (taken.has(code)) code = `${base}${n++}`;
+  return code;
+}
+
+let codeEdited = false;
+$("#add-query").addEventListener("input", (e) => { if (!codeEdited) $("#add-code").value = suggestCode(e.target.value); });
+$("#add-code").addEventListener("input", () => { codeEdited = true; });
+
+$("#add-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const query = $("#add-query").value.trim().replace(/\s+/g, " ");
+  const code = $("#add-code").value.trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{1,20}$/.test(code)) return setMsg("#kw-msg", "File code: letters, numbers, - or _ only (max 20).", "bad");
+  if (state.keywords.some((k) => k.code.toUpperCase() === code)) return setMsg("#kw-msg", `The code ${code} is already used.`, "bad");
+  if (state.keywords.some((k) => k.query.toLowerCase() === query.toLowerCase())) return setMsg("#kw-msg", `"${query}" is already a keyword.`, "bad");
+
+  $("#add-btn").disabled = true;
+  setMsg("#kw-msg", "Saving…");
+  try {
+    await updateConfig((cfg) => {
+      if (cfg.keywords.some((k) => k.code.toUpperCase() === code)) throw new Error(`the code ${code} is already used`);
+      cfg.keywords.push({ code, query });
+    }, `Add keyword ${code} (${query})`);
+    $("#add-query").value = ""; $("#add-code").value = ""; codeEdited = false;
+    setMsg("#kw-msg", `Added "${query}". Its first file is being made now and it will run daily from now on.`, "ok");
+    renderKeywords();
+    await startRun(code);
+  } catch (e) {
+    setMsg("#kw-msg", `Couldn't add it: ${e.message}`, "bad");
+  } finally {
+    $("#add-btn").disabled = false;
+  }
+});
+
+$("#connect-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  setMsg("#connect-msg", "Checking…");
+  try {
+    await connect($("#token").value);
+    $("#token").value = "";
+    $("#connect").hidden = true;
+    setMsg("#connect-msg", "");
+    renderKeywords();
+    resumeJobs();
+  } catch (err) {
+    state.token = ""; state.configSha = null;
+    setMsg("#connect-msg", err.status === 401 ? "That token isn't valid or has expired." : err.message, "bad");
+  }
+});
+$("#connect-cancel").addEventListener("click", () => { $("#connect").hidden = true; setMsg("#connect-msg", ""); });
+
+$("#pick").addEventListener("change", () => { $("#clear").hidden = !$("#pick").value; renderHistory(); });
+$("#clear").addEventListener("click", () => { $("#pick").value = ""; $("#clear").hidden = true; renderHistory(); });
+
+function resumeJobs() {
+  for (const [code, job] of Object.entries(state.jobs)) {
+    if (["done", "failed"].includes(job.state) && Date.now() - job.started > 6 * 3600 * 1000) delete state.jobs[code];
+    else if (["queued", "running", "publishing"].includes(job.state)) watchJob(code);
+  }
+  saveJobs();
+}
+
+async function init() {
+  try {
+    await loadManifest();
+  } catch (e) {
+    $("#latest").replaceChildren(el("p", { class: "empty" }, "Couldn't load the file list. Try refreshing the page."));
+    return;
+  }
+  renderFiles();
+  renderKeywords();
+  if (state.token) {
+    try { await connect(state.token); renderKeywords(); resumeJobs(); }
+    catch (e) { disconnect(); setMsg("#kw-msg", "Your saved token no longer works. Click \"Edit keywords\" to connect again.", "bad"); }
+  }
+}
+init();
+</script>
+</body>
+</html>

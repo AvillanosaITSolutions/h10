@@ -1,0 +1,25 @@
+{
+  "trained_on": [
+    "base/Helium_10_Xray_2026-12-06 BIAB.csv",
+    "base/Helium_10_Xray_2026-12-06 CS.csv",
+    "base/Helium_10_Xray_2026-12-06 SS.csv"
+  ],
+  "rows": 148,
+  "sales_r2": 0.461,
+  "sales_coef": [
+    3.42201,
+    0.52555,
+    -0.37567,
+    -0.13927,
+    -0.47322,
+    1.01579,
+    -0.37968
+  ],
+  "sales_smear": 2.47966,
+  "listing_weights": [
+    0.29569,
+    0.41583,
+    0.28992,
+    0.00416
+  ]
+}
